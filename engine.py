@@ -65,16 +65,52 @@ def build(kind):
   def bind(o,n):
    g=o.vertex_groups.new(name=n);g.add(list(range(len(o.data.vertices))),1,"REPLACE")
    mod=o.modifiers.new("Skin","ARMATURE");mod.object=rig;o.parent=rig
-  bind(part("Jacket",(0,0,1.25),(.27,.17,.32),coat,"sphere"),"spine")
+  trim=mat("Shearling",(.83,.76,.62)); leather=mat("Leather",(.12,.075,.045)); hair=mat("Hair",(.12,.055,.025)); iris=mat("Iris",(.08,.24,.19)); white=mat("Eye white",(.88,.87,.8))
+  def ell(n,p,scale,m,bone):
+   o=part(n,p,scale,m,"sphere");bind(o,bone);return o
+  def ring(n,p,major,minor,m,bone,scale=(1,1,1)):
+   bpy.ops.mesh.primitive_torus_add(major_segments=32,minor_segments=8,location=p,major_radius=major,minor_radius=minor)
+   o=bpy.context.object;o.name=n;o.scale=scale;o.data.materials.append(m)
+   for face in o.data.polygons:face.use_smooth=True
+   bind(o,bone)
+  ell("Tailored parka",(0,0,1.23),(.235,.145,.31),coat,"spine")
+  ell("Shoulder yoke",(0,0,1.42),(.27,.15,.13),coat,"spine")
+  ring("Shearling collar",(0,0,1.49),.135,.035,trim,"spine",(1.15,.95,1))
+  ring("Waist belt",(0,0,1.06),.19,.025,leather,"spine",(1,.73,1))
+  for x in [-.115,.115]:
+   ell("Pocket flap",(x,-.134,1.17),(.078,.022,.055),leather,"spine")
+  for z in [1.12,1.21,1.30,1.39]:
+   ell("Brass fastening",(0,-.151,z),(.017,.012,.017),gold,"spine")
+  ell("Belt buckle",(0,-.15,1.06),(.045,.025,.035),gold,"spine")
+  ell("Backpack",(0,.15,1.25),(.17,.09,.22),leather,"spine")
+  for x in [-.13,.13]:
+   ell("Harness strap",(x,-.13,1.32),(.024,.018,.16),leather,"spine")
   bind(part("Pelvis",(0,0,.95),(.22,.15,.17),dark,"sphere"),"hips")
-  bind(part("Face",(0,0,1.65),(.15,.14,.19),skin,"sphere"),"head")
-  bind(part("Winter hat",(0,0,1.79),(.17,.16,.12),red,"sphere"),"head")
-  for x in [-.055,.055]:bind(part("Eye",(x,-.13,1.67),(.025,.018,.025),dark,"sphere"),"head")
+  ell("Face",(0,-.008,1.65),(.118,.108,.155),skin,"head")
+  ell("Jaw",(0,-.018,1.59),(.092,.09,.084),skin,"head")
+  ell("Nose bridge",(0,-.105,1.65),(.025,.036,.043),skin,"head")
+  ell("Nose tip",(0,-.133,1.63),(.031,.024,.022),skin,"head")
+  ell("Lower lip",(0,-.101,1.584),(.042,.014,.012),mat("Lip",(.38,.14,.11)),"head")
+  ell("Hair cap",(0,.025,1.73),(.126,.115,.095),hair,"head")
+  for x in [-.055,.055]:
+   ell("Eye white",(x,-.101,1.678),(.032,.019,.018),white,"head")
+   ell("Iris",(x,-.119,1.678),(.014,.009,.015),iris,"head")
+   ell("Pupil",(x,-.126,1.678),(.007,.004,.009),dark,"head")
+   ell("Brow",(x,-.102,1.708),(.035,.012,.009),hair,"head")
+   ell("Ear",(x*2.05,0,1.65),(.025,.032,.045),skin,"head")
+  ell("Wool cap",(0,.014,1.78),(.137,.125,.085),coat,"head")
+  ring("Cap ribbed brim",(0,.01,1.755),.12,.018,trim,"head",(1.05,.95,1))
+  ell("Cap pompom",(0,.018,1.866),(.043,.043,.043),trim,"head")
   for n,a,b,parent in specs[4:]:
-   bind(rod(n,a,b,.085 if "arm" in n else .105,coat if "arm" in n else dark),n)
+   mid=(Vector(a)+Vector(b))/2; length=(Vector(b)-Vector(a)).length
+   o=ell(n,mid,(.078 if "arm" in n else .092,.077 if "arm" in n else .085,length*.61),coat if "arm" in n else dark,n)
+   o.rotation_euler=(Vector(b)-Vector(a)).to_track_quat("Z","Y").to_euler()
   for side,x in [("L",1),("R",-1)]:
-   bind(part("Boot",(x*.13,-.045,.09),(.11,.18,.09),dark,"sphere"),"shin."+side)
-   bind(part("Mitten",(x*.48,0,.94),(.075,.07,.095),red,"sphere"),"forearm."+side)
+   ell("Boot",(x*.13,-.065,.09),(.092,.15,.085),leather,"shin."+side)
+   ell("Boot sole",(x*.13,-.065,.035),(.097,.155,.025),dark,"shin."+side)
+   ring("Boot cuff",(x*.13,0,.19),.087,.018,trim,"shin."+side)
+   ell("Glove",(x*.48,0,.94),(.065,.055,.085),leather,"forearm."+side)
+   ell("Glove thumb",(x*.44,-.035,.96),(.028,.033,.048),leather,"forearm."+side)
   rig.animation_data_create()
   for clip,amp,frames in [("Idle",.035,60),("Walk",.45,30),("Run",.8,20),("Jump",.55,30),("Interact",.3,36)]:
    action=bpy.data.actions.new(clip);rig.animation_data.action=action
