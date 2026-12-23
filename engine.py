@@ -65,6 +65,9 @@ def build(kind):
     archive.extractall(td)
    models=list(Path(td).rglob("humanoid.ranger.male/default.gltf"))
    assert len(models)==1, str(models)
+   import numpy as np
+   for name,typ in (("bool",bool),("int",int),("float",float),("complex",complex),("object",object),("str",str)):
+    if name not in np.__dict__: setattr(np,name,typ)
    bpy.ops.import_scene.gltf(filepath=str(models[0]))
    bpy.ops.file.pack_all()
   rigs=[o for o in bpy.context.scene.objects if o.type=="ARMATURE"]
