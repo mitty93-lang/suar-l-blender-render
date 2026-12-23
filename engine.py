@@ -51,6 +51,49 @@ def build(kind):
    a=math.pi/2+k*math.tau/5; b=a+math.tau/5*2
    rod("Star ray",(.0,0,3.6),(.25*math.cos(a),0,3.6+.25*math.sin(a)),.045,gold)
    rod("Star outline",(.25*math.cos(a),0,3.6+.25*math.sin(a)),(.25*math.cos(b),0,3.6+.25*math.sin(b)),.035,gold)
+ elif kind=="player":
+  skin=mat("Skin",(.62,.36,.23)); coat=mat("Coat",(.035,.18,.29))
+  bpy.ops.object.armature_add(location=(0,0,0)); rig=bpy.context.object;rig.name="PlayerRig"
+  bpy.ops.object.mode_set(mode="EDIT"); bones=rig.data.edit_bones; bones.remove(bones[0])
+  specs=[("root",(0,0,0),(0,0,.2),None),("hips",(0,0,.85),(0,0,1.05),"root"),("spine",(0,0,1.05),(0,0,1.48),"hips"),("head",(0,0,1.48),(0,0,1.83),"spine")]
+  for side,x in [("L",1),("R",-1)]:
+   specs.extend([("arm."+side,(x*.23,0,1.43),(x*.43,0,1.16),"spine"),("forearm."+side,(x*.43,0,1.16),(x*.48,0,.94),"arm."+side),("leg."+side,(x*.13,0,.9),(x*.13,0,.48),"hips"),("shin."+side,(x*.13,0,.48),(x*.13,0,.09),"leg."+side)])
+  for n,a,b,parent in specs:
+   bone=bones.new(n);bone.head=a;bone.tail=b
+   if parent:bone.parent=bones[parent]
+  bpy.ops.object.mode_set(mode="OBJECT")
+  def bind(o,n):
+   g=o.vertex_groups.new(name=n);g.add(list(range(len(o.data.vertices))),1,"REPLACE")
+   mod=o.modifiers.new("Skin","ARMATURE");mod.object=rig;o.parent=rig
+  bind(part("Jacket",(0,0,1.25),(.27,.17,.32),coat,"sphere"),"spine")
+  bind(part("Pelvis",(0,0,.95),(.22,.15,.17),dark,"sphere"),"hips")
+  bind(part("Face",(0,0,1.65),(.15,.14,.19),skin,"sphere"),"head")
+  bind(part("Winter hat",(0,0,1.79),(.17,.16,.12),red,"sphere"),"head")
+  for x in [-.055,.055]:bind(part("Eye",(x,-.13,1.67),(.025,.018,.025),dark,"sphere"),"head")
+  for n,a,b,parent in specs[4:]:
+   bind(rod(n,a,b,.085 if "arm" in n else .105,coat if "arm" in n else dark),n)
+  for side,x in [("L",1),("R",-1)]:
+   bind(part("Boot",(x*.13,-.045,.09),(.11,.18,.09),dark,"sphere"),"shin."+side)
+   bind(part("Mitten",(x*.48,0,.94),(.075,.07,.095),red,"sphere"),"forearm."+side)
+  rig.animation_data_create()
+  for clip,amp,frames in [("Idle",.035,60),("Walk",.45,30),("Run",.8,20),("Jump",.55,30),("Interact",.3,36)]:
+   action=bpy.data.actions.new(clip);rig.animation_data.action=action
+   for frame in [1,1+frames//4,1+frames//2,1+3*frames//4,1+frames]:
+    phase=(frame-1)/frames*math.tau
+    for bone in rig.pose.bones:
+     bone.rotation_mode="XYZ";bone.rotation_euler=(0,0,0);bone.location=(0,0,0)
+     if bone.name.startswith(("arm.","leg.","shin.")):
+      sign=1 if bone.name.endswith(".L") else -1
+      bone.rotation_euler.x=amp*math.sin(phase)*sign*(-1 if bone.name.startswith("arm.") else 1)
+     if clip=="Jump" and bone.name=="root":bone.location.y=.35*math.sin(phase/2)
+     if clip=="Interact" and bone.name=="arm.R":bone.rotation_euler.x=-1.2*math.sin(phase/2)
+     bone.keyframe_insert(data_path="rotation_euler",frame=frame,group=bone.name)
+     bone.keyframe_insert(data_path="location",frame=frame,group=bone.name)
+   rig.animation_data.action=None
+   track=rig.animation_data.nla_tracks.new();track.name=clip;track.strips.new(clip,1,action);track.mute=True
+  for track in rig.animation_data.nla_tracks:track.mute=False
+  bpy.context.scene.render.fps=30
+  bpy.context.scene.frame_set(1)
  elif kind=="reindeer":
   part("Body",(0,0,1.25),(.48,.85,.48),brown,"sphere")
   part("Neck",(0,-.65,1.65),(.26,.32,.58),brown,"sphere")
