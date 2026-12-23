@@ -89,7 +89,18 @@ def build(kind):
   for j in range(12):
    z=.08+j*.16
    for sign in [-1,1]:
-    rod("Log course",(-1,sign*1.01,z),(1,sign*1.01,z),.075,wood)
+    spans=[(-1,1)]
+    if sign==-1:
+     holes=[]
+     if z<1.13: holes.append((-.32,.32))
+     if 1.04<z<1.56: holes.extend([(-.91,-.39),(.39,.91)])
+     spans=[]; left=-1
+     for lo,hi in sorted(holes):
+      if lo>left: spans.append((left,lo))
+      left=max(left,hi)
+     if left<1: spans.append((left,1))
+    for lo,hi in spans:
+     rod("Log course",(lo,sign*1.01,z),(hi,sign*1.01,z),.075,wood)
     rod("Log course",(sign*1.01,-1,z),(sign*1.01,1,z),.075,wood)
   for x in [-.65,.65]:
    for dx in [-.23,.23]: part("Window jamb",(x+dx,-1.09,1.3),(.065,.09,.55),snow)
@@ -97,7 +108,18 @@ def build(kind):
    part("Mullion",(x,-1.1,1.3),(.035,.09,.48),wood)
   part("Chimney",(.65,.55,2.65),(.35,.38,1.1),wood)
   part("Chimney cap",(.65,.55,3.22),(.48,.48,.12),snow)
-  part("Door",(0,-1.02,.55),(.55,.08,1.1),red)
+  part("Door",(0,-1.09,.55),(.55,.12,1.1),red)
+  for x in [-.32,.32]: part("Door jamb",(x,-1.13,.57),(.08,.15,1.16),snow)
+  part("Door lintel",(0,-1.13,1.15),(.72,.15,.09),snow)
+  part("Door handle",(.18,-1.17,.57),(.045,.045,.045),gold,"sphere")
+  part("Threshold",(0,-1.18,.05),(.78,.38,.1),dark)
+  rod("Snow ridge",(0,-1.27,2.96),(0,1.27,2.96),.09,snow)
+  for z in [2.72,2.88,3.04]:
+   part("Chimney mortar",(.65,.35,z),(.35,.025,.018),dark)
+  for x in [-.65,.65]:
+   part("Rear window",(x,1.09,1.3),(.42,.12,.46),gold)
+   for dx in [-.23,.23]: part("Rear jamb",(x+dx,1.13,1.3),(.065,.09,.55),snow)
+   for dz in [-.25,.25]: part("Rear lintel",(x,1.13,1.3+dz),(.52,.09,.065),snow)
   for x in [-.65,.65]:part("Window",(x,-1.03,1.3),(.4,.08,.45),gold)
 def qualify(kind):
  meshes=[o for o in bpy.context.scene.objects if o.type=="MESH"]
