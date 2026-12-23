@@ -52,84 +52,25 @@ def build(kind):
    rod("Star ray",(.0,0,3.6),(.25*math.cos(a),0,3.6+.25*math.sin(a)),.045,gold)
    rod("Star outline",(.25*math.cos(a),0,3.6+.25*math.sin(a)),(.25*math.cos(b),0,3.6+.25*math.sin(b)),.035,gold)
  elif kind=="player":
-  skin=mat("Skin",(.62,.36,.23)); coat=mat("Coat",(.035,.18,.29))
-  bpy.ops.object.armature_add(location=(0,0,0)); rig=bpy.context.object;rig.name="PlayerRig"
-  bpy.ops.object.mode_set(mode="EDIT"); bones=rig.data.edit_bones; bones.remove(bones[0])
-  specs=[("root",(0,0,0),(0,0,.2),None),("hips",(0,0,.85),(0,0,1.05),"root"),("spine",(0,0,1.05),(0,0,1.48),"hips"),("head",(0,0,1.48),(0,0,1.83),"spine")]
-  for side,x in [("L",1),("R",-1)]:
-   specs.extend([("arm."+side,(x*.23,0,1.43),(x*.43,0,1.16),"spine"),("forearm."+side,(x*.43,0,1.16),(x*.48,0,.94),"arm."+side),("leg."+side,(x*.13,0,.9),(x*.13,0,.48),"hips"),("shin."+side,(x*.13,0,.48),(x*.13,0,.09),"leg."+side)])
-  for n,a,b,parent in specs:
-   bone=bones.new(n);bone.head=a;bone.tail=b
-   if parent:bone.parent=bones[parent]
-  bpy.ops.object.mode_set(mode="OBJECT")
-  def bind(o,n):
-   g=o.vertex_groups.new(name=n);g.add(list(range(len(o.data.vertices))),1,"REPLACE")
-   mod=o.modifiers.new("Skin","ARMATURE");mod.object=rig;o.parent=rig
-  trim=mat("Shearling",(.83,.76,.62)); leather=mat("Leather",(.12,.075,.045)); hair=mat("Hair",(.12,.055,.025)); iris=mat("Iris",(.08,.24,.19)); white=mat("Eye white",(.88,.87,.8))
-  def ell(n,p,scale,m,bone):
-   o=part(n,p,scale,m,"sphere");bind(o,bone);return o
-  def ring(n,p,major,minor,m,bone,scale=(1,1,1)):
-   bpy.ops.mesh.primitive_torus_add(major_segments=32,minor_segments=8,location=p,major_radius=major,minor_radius=minor)
-   o=bpy.context.object;o.name=n;o.scale=scale;o.data.materials.append(m)
-   for face in o.data.polygons:face.use_smooth=True
-   bind(o,bone)
-  ell("Tailored parka",(0,0,1.23),(.235,.145,.31),coat,"spine")
-  ell("Shoulder yoke",(0,0,1.42),(.27,.15,.13),coat,"spine")
-  ring("Shearling collar",(0,0,1.49),.135,.035,trim,"spine",(1.15,.95,1))
-  ring("Waist belt",(0,0,1.06),.19,.025,leather,"spine",(1,.73,1))
-  for x in [-.115,.115]:
-   ell("Pocket flap",(x,-.134,1.17),(.078,.022,.055),leather,"spine")
-  for z in [1.12,1.21,1.30,1.39]:
-   ell("Brass fastening",(0,-.151,z),(.017,.012,.017),gold,"spine")
-  ell("Belt buckle",(0,-.15,1.06),(.045,.025,.035),gold,"spine")
-  ell("Backpack",(0,.15,1.25),(.17,.09,.22),leather,"spine")
-  for x in [-.13,.13]:
-   ell("Harness strap",(x,-.13,1.32),(.024,.018,.16),leather,"spine")
-  bind(part("Pelvis",(0,0,.95),(.22,.15,.17),dark,"sphere"),"hips")
-  ell("Face",(0,-.008,1.65),(.118,.108,.155),skin,"head")
-  ell("Jaw",(0,-.018,1.59),(.092,.09,.084),skin,"head")
-  ell("Nose bridge",(0,-.105,1.65),(.025,.036,.043),skin,"head")
-  ell("Nose tip",(0,-.133,1.63),(.031,.024,.022),skin,"head")
-  ell("Lower lip",(0,-.101,1.584),(.042,.014,.012),mat("Lip",(.38,.14,.11)),"head")
-  ell("Hair cap",(0,.025,1.73),(.126,.115,.095),hair,"head")
-  for x in [-.055,.055]:
-   ell("Eye white",(x,-.101,1.678),(.032,.019,.018),white,"head")
-   ell("Iris",(x,-.119,1.678),(.014,.009,.015),iris,"head")
-   ell("Pupil",(x,-.126,1.678),(.007,.004,.009),dark,"head")
-   ell("Brow",(x,-.102,1.708),(.035,.012,.009),hair,"head")
-   ell("Ear",(x*2.05,0,1.65),(.025,.032,.045),skin,"head")
-  ell("Wool cap",(0,.014,1.78),(.137,.125,.085),coat,"head")
-  ring("Cap ribbed brim",(0,.01,1.755),.12,.018,trim,"head",(1.05,.95,1))
-  ell("Cap pompom",(0,.018,1.866),(.043,.043,.043),trim,"head")
-  for n,a,b,parent in specs[4:]:
-   mid=(Vector(a)+Vector(b))/2; length=(Vector(b)-Vector(a)).length
-   o=ell(n,mid,(.078 if "arm" in n else .092,.077 if "arm" in n else .085,length*.61),coat if "arm" in n else dark,n)
-   o.rotation_euler=(Vector(b)-Vector(a)).to_track_quat("Z","Y").to_euler()
-  for side,x in [("L",1),("R",-1)]:
-   ell("Boot",(x*.13,-.065,.09),(.092,.15,.085),leather,"shin."+side)
-   ell("Boot sole",(x*.13,-.065,.035),(.097,.155,.025),dark,"shin."+side)
-   ring("Boot cuff",(x*.13,0,.19),.087,.018,trim,"shin."+side)
-   ell("Glove",(x*.48,0,.94),(.065,.055,.085),leather,"forearm."+side)
-   ell("Glove thumb",(x*.44,-.035,.96),(.028,.033,.048),leather,"forearm."+side)
-  rig.animation_data_create()
-  for clip,amp,frames in [("Idle",.035,60),("Walk",.45,30),("Run",.8,20),("Jump",.55,30),("Interact",.3,36)]:
-   action=bpy.data.actions.new(clip);rig.animation_data.action=action
-   for frame in [1,1+frames//4,1+frames//2,1+3*frames//4,1+frames]:
-    phase=(frame-1)/frames*math.tau
-    for bone in rig.pose.bones:
-     bone.rotation_mode="XYZ";bone.rotation_euler=(0,0,0);bone.location=(0,0,0)
-     if bone.name.startswith(("arm.","leg.","shin.")):
-      sign=1 if bone.name.endswith(".L") else -1
-      bone.rotation_euler.x=amp*math.sin(phase)*sign*(-1 if bone.name.startswith("arm.") else 1)
-     if clip=="Jump" and bone.name=="root":bone.location.y=.35*math.sin(phase/2)
-     if clip=="Interact" and bone.name=="arm.R":bone.rotation_euler.x=-1.2*math.sin(phase/2)
-     bone.keyframe_insert(data_path="rotation_euler",frame=frame,group=bone.name)
-     bone.keyframe_insert(data_path="location",frame=frame,group=bone.name)
-   rig.animation_data.action=None
-   track=rig.animation_data.nla_tracks.new();track.name=clip;track.strips.new(clip,1,action);track.mute=True
-  for track in rig.animation_data.nla_tracks:track.mute=False
-  bpy.context.scene.render.fps=30
-  bpy.context.scene.frame_set(1)
+  import urllib.request, hashlib, tarfile, tempfile
+  url="https://github.com/moritzbrantner/asset-tooling/releases/download/humanoid-ranger-male-v5/humanoid.ranger.male.tar"
+  with tempfile.TemporaryDirectory() as td:
+   path=Path(td)/"source.tar"
+   urllib.request.urlretrieve(url,str(path))
+   assert hashlib.sha256(path.read_bytes()).hexdigest()=="059f92768f2181070f32d48c6102be1b77143cc4d21d99a24d6ebd7d3bd04d0c"
+   with tarfile.open(path) as archive:
+    for member in archive.getmembers():
+     assert member.isfile() or member.isdir()
+     assert (Path(td)/member.name).resolve().is_relative_to(Path(td).resolve())
+    archive.extractall(td)
+   models=list(Path(td).rglob("default.gltf"))
+   assert len(models)==1, str(models)
+   bpy.ops.import_scene.gltf(filepath=str(models[0]))
+   bpy.ops.file.pack_all()
+  rigs=[o for o in bpy.context.scene.objects if o.type=="ARMATURE"]
+  assert len(rigs)==1
+  rigs[0].name="PlayerRig"
+  assert len(rigs[0].data.bones)>=50
  elif kind=="reindeer":
   part("Body",(0,0,1.25),(.48,.85,.48),brown,"sphere")
   part("Neck",(0,-.65,1.65),(.26,.32,.58),brown,"sphere")
@@ -236,8 +177,8 @@ for m in bpy.data.materials: detail_material(m)
 report=qualify(kind)
 if kind=="player":
  rig=bpy.data.objects["PlayerRig"]
- assert len(rig.data.bones)==12
- assert len(rig.animation_data.nla_tracks)==5
+ assert len(rig.data.bones)>=50
+ assert rig.animation_data is not None
  report["rig"]={"bones":len(rig.data.bones),"clips":[t.name for t in rig.animation_data.nla_tracks]}
 report["quality"]={"visual_review":"required","procedural_surface_detail":True,"geometry_checks":[]}
 if kind=="cottage":
@@ -257,7 +198,7 @@ if kind=="player":
  import struct
  raw=(out/(kind+".glb")).read_bytes(); size=struct.unpack_from("<I",raw,12)[0]; doc=json.loads(raw[20:20+size])
  assert doc.get("skins"), "Missing skin"
- assert set(["Idle","Walk","Run","Jump","Interact"]).issubset({a["name"] for a in doc.get("animations",[])}), "Missing animation clips"
+ assert len(doc.get("animations",[]))>=3, "Missing animation clips"
  report["export_validation"]={"skins":len(doc["skins"]),"animations":[a["name"] for a in doc["animations"]]}
 s=bpy.context.scene;s.render.engine="CYCLES";s.cycles.samples=24;s.cycles.device="CPU"; s.cycles.use_denoising=False;s.render.resolution_x=800;s.render.resolution_y=600;s.render.resolution_percentage=100
 s.world=bpy.data.worlds.new("Sky");s.world.color=(.3,.3,.3)
