@@ -5,6 +5,17 @@ from mathutils import Vector
 out=Path("/app/output")
 def mat(n,c):
  m=bpy.data.materials.new(n); m.diffuse_color=(*c,1); m.use_nodes=True; p=m.node_tree.nodes.get("Principled BSDF"); p.inputs["Base Color"].default_value=(*c,1); p.inputs["Roughness"].default_value=.38 if n=="Gold" else .72; p.inputs["Metallic"].default_value=.75 if n=="Gold" else 0; return m
+def detail_material(m):
+ if m.name not in ("Timber","Fur","Snow","Pine"): return
+ nt=m.node_tree; p=nt.nodes.get("Principled BSDF")
+ tex=nt.nodes.new("ShaderNodeTexNoise"); tex.inputs["Scale"].default_value=18 if m.name=="Snow" else 7; tex.inputs["Detail"].default_value=4
+ coord=nt.nodes.new("ShaderNodeTexCoord"); mapping=nt.nodes.new("ShaderNodeVectorMath"); mapping.operation="MULTIPLY"; mapping.inputs[1].default_value=(3,3,.35) if m.name=="Timber" else (1,1,1)
+ nt.links.new(coord.outputs["Generated"],mapping.inputs[0]); nt.links.new(mapping.outputs[0],tex.inputs["Vector"])
+ ramp=nt.nodes.new("ShaderNodeValToRGB"); base=m.diffuse_color
+ for i,factor in enumerate((.55,1.25)): ramp.color_ramp.elements[i].color=tuple(min(1,v*factor) for v in base[:3])+(1,)
+ nt.links.new(tex.outputs["Fac"],ramp.inputs[0]); nt.links.new(ramp.outputs[0],p.inputs["Base Color"])
+ bump=nt.nodes.new("ShaderNodeBump"); bump.inputs["Strength"].default_value=.22; bump.inputs["Distance"].default_value=.025
+ nt.links.new(tex.outputs["Fac"],bump.inputs["Height"]); nt.links.new(bump.outputs[0],p.inputs["Normal"])
 def part(n,p,s,m,shape="cube"):
  if shape=="sphere": bpy.ops.mesh.primitive_uv_sphere_add(segments=24,ring_count=12,location=p)
  elif shape=="cone": bpy.ops.mesh.primitive_cone_add(vertices=32,location=p)
@@ -113,6 +124,20 @@ def build(kind):
   part("Door lintel",(0,-1.13,1.15),(.72,.15,.09),snow)
   part("Door handle",(.18,-1.17,.57),(.045,.045,.045),gold,"sphere")
   part("Threshold",(0,-1.18,.05),(.78,.38,.1),dark)
+  for i in range(7):
+   part("Door plank seam",(-.24+i*.08,-1.157,.55),(.008,.009,1.03),dark)
+  for x in [-.65,.65]:
+   part("Window sill",(x,-1.16,1.02),(.57,.22,.09),snow)
+  for x in [-.94,.94]:
+   for j in range(5):
+    z=.24+j*.36
+    part("Corner peg",(x,-1.09,z),(.055,.035,.055),dark,"sphere")
+  for j in range(7):
+   for k in range(5):
+    x=-.16+k*.07; z=2.48+j*.095
+    part("Chimney brick seam",(.65+x,.354,z),(.008,.012,.075),dark)
+  for x in [-.8,-.4,0,.4,.8]:
+   part("Foundation stone",(x,-1.04,.07),(.36,.16,.14),dark)
   rod("Snow ridge",(0,-1.27,2.96),(0,1.27,2.96),.09,snow)
   for z in [2.72,2.88,3.04]:
    part("Chimney mortar",(.65,.35,z),(.35,.025,.018),dark)
@@ -128,7 +153,20 @@ def qualify(kind):
  return {"asset":kind,"meshes":len(meshes),"polygons":sum(len(o.data.polygons) for o in meshes)}
 kind=sys.argv[-1]
 build(kind)
+for m in bpy.data.materials: detail_material(m)
 report=qualify(kind)
+report["quality"]={"visual_review":"required","procedural_surface_detail":True,"geometry_checks":[]}
+if kind=="cottage":
+ for o in bpy.context.scene.objects:
+  if o.name.startswith("Log course"):
+   from mathutils import Vector
+   corners=[o.matrix_world@Vector(v) for v in o.bound_box]
+   xmin,xmax=min(v.x for v in corners),max(v.x for v in corners)
+   ymin,ymax=min(v.y for v in corners),max(v.y for v in corners)
+   zmin,zmax=min(v.z for v in corners),max(v.z for v in corners)
+   if ymin< -0.95 and ymax<-.85 and zmin<1.05 and zmax>.12:
+    assert xmax<=-.27 or xmin>=.27, "Door obstructed by timber"
+ report["quality"]["geometry_checks"].append("door clearance")
 bpy.ops.wm.save_as_mainfile(filepath=str(out/(kind+".blend")))
 bpy.ops.export_scene.gltf(filepath=str(out/(kind+".glb")),export_format="GLB")
 s=bpy.context.scene;s.render.engine="CYCLES";s.cycles.samples=24;s.cycles.device="CPU"; s.cycles.use_denoising=False;s.render.resolution_x=800;s.render.resolution_y=600;s.render.resolution_percentage=100
