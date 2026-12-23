@@ -63,7 +63,7 @@ def build(kind):
      assert member.isfile() or member.isdir()
      assert (Path(td)/member.name).resolve().is_relative_to(Path(td).resolve())
     archive.extractall(td)
-   models=list(Path(td).rglob("default.gltf"))
+   models=list(Path(td).rglob("humanoid.ranger.male/default.gltf"))
    assert len(models)==1, str(models)
    bpy.ops.import_scene.gltf(filepath=str(models[0]))
    bpy.ops.file.pack_all()
@@ -173,7 +173,8 @@ def qualify(kind):
  return {"asset":kind,"meshes":len(meshes),"polygons":sum(len(o.data.polygons) for o in meshes)}
 kind=sys.argv[-1]
 build(kind)
-for m in bpy.data.materials: detail_material(m)
+if kind!="player":
+ for m in bpy.data.materials: detail_material(m)
 report=qualify(kind)
 if kind=="player":
  rig=bpy.data.objects["PlayerRig"]
