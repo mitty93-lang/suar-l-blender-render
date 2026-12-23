@@ -198,6 +198,11 @@ kind=sys.argv[-1]
 build(kind)
 for m in bpy.data.materials: detail_material(m)
 report=qualify(kind)
+if kind=="player":
+ rig=bpy.data.objects["PlayerRig"]
+ assert len(rig.data.bones)==12
+ assert len(rig.animation_data.nla_tracks)==5
+ report["rig"]={"bones":len(rig.data.bones),"clips":[t.name for t in rig.animation_data.nla_tracks]}
 report["quality"]={"visual_review":"required","procedural_surface_detail":True,"geometry_checks":[]}
 if kind=="cottage":
  for o in bpy.context.scene.objects:
@@ -212,6 +217,12 @@ if kind=="cottage":
  report["quality"]["geometry_checks"].append("door clearance")
 bpy.ops.wm.save_as_mainfile(filepath=str(out/(kind+".blend")))
 bpy.ops.export_scene.gltf(filepath=str(out/(kind+".glb")),export_format="GLB")
+if kind=="player":
+ import struct
+ raw=(out/(kind+".glb")).read_bytes(); size=struct.unpack_from("<I",raw,12)[0]; doc=json.loads(raw[20:20+size])
+ assert doc.get("skins"), "Missing skin"
+ assert set(["Idle","Walk","Run","Jump","Interact"]).issubset({a["name"] for a in doc.get("animations",[])}), "Missing animation clips"
+ report["export_validation"]={"skins":len(doc["skins"]),"animations":[a["name"] for a in doc["animations"]]}
 s=bpy.context.scene;s.render.engine="CYCLES";s.cycles.samples=24;s.cycles.device="CPU"; s.cycles.use_denoising=False;s.render.resolution_x=800;s.render.resolution_y=600;s.render.resolution_percentage=100
 s.world=bpy.data.worlds.new("Sky");s.world.color=(.3,.3,.3)
 bpy.ops.object.light_add(type="AREA",location=(2,-4,6));bpy.context.object.data.energy=900;bpy.context.object.data.size=5
