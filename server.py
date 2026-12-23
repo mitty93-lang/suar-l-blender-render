@@ -1,5 +1,6 @@
 import os, subprocess, threading, json, hashlib, struct
 from pathlib import Path
+from urllib.parse import urlsplit
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 root=Path("/app/output")
 state={"status":"building","assets":{}}
@@ -27,6 +28,7 @@ def build():
  except Exception as e: state.update(status="failed",error=str(e))
 class Handler(BaseHTTPRequestHandler):
  def do_GET(self):
+  self.path=urlsplit(self.path).path
   if self.path=="/readyz" and state["status"]!="visual_review_required":
    self.send_error(503); return
   if self.path in ("/","/healthz","/status","/readyz"):
