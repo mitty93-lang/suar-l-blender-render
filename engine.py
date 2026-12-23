@@ -66,7 +66,7 @@ build(kind)
 report=qualify(kind)
 bpy.ops.wm.save_as_mainfile(filepath=str(out/(kind+".blend")))
 bpy.ops.export_scene.gltf(filepath=str(out/(kind+".glb")),export_format="GLB")
-s=bpy.context.scene;s.render.engine="CYCLES";s.cycles.samples=8;s.cycles.device="CPU";s.render.resolution_x=480;s.render.resolution_y=360;s.render.resolution_percentage=100
+s=bpy.context.scene;s.render.engine="CYCLES";s.cycles.samples=8;s.cycles.device="CPU"; s.cycles.use_denoising=False;s.render.resolution_x=480;s.render.resolution_y=360;s.render.resolution_percentage=100
 s.world=bpy.data.worlds.new("Sky");s.world.color=(.3,.3,.3)
 bpy.ops.object.light_add(type="AREA",location=(2,-4,6));bpy.context.object.data.energy=900;bpy.context.object.data.size=5
 bpy.ops.object.camera_add(location=(5,-8,5));cam=bpy.context.object;s.camera=cam
