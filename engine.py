@@ -1,9 +1,10 @@
-import bpy, math, sys, json
+import bpy, math, sys, json, random
+random.seed(42)
 from pathlib import Path
 from mathutils import Vector
 out=Path("/app/output")
 def mat(n,c):
- m=bpy.data.materials.new(n); m.diffuse_color=(*c,1); return m
+ m=bpy.data.materials.new(n); m.diffuse_color=(*c,1); m.use_nodes=True; p=m.node_tree.nodes.get("Principled BSDF"); p.inputs["Base Color"].default_value=(*c,1); p.inputs["Roughness"].default_value=.38 if n=="Gold" else .72; p.inputs["Metallic"].default_value=.75 if n=="Gold" else 0; return m
 def part(n,p,s,m,shape="cube"):
  if shape=="sphere": bpy.ops.mesh.primitive_uv_sphere_add(segments=24,ring_count=12,location=p)
  elif shape=="cone": bpy.ops.mesh.primitive_cone_add(vertices=32,location=p)
@@ -11,7 +12,11 @@ def part(n,p,s,m,shape="cube"):
  o=bpy.context.object;o.name=n;o.scale=s;o.data.materials.append(m)
  if shape=="sphere":
   for f in o.data.polygons:f.use_smooth=True
+ if shape=="cube":
+  bpy.ops.object.transform_apply(location=False,rotation=False,scale=True); b=o.modifiers.new("Soft crafted edges","BEVEL"); b.width=.035; b.segments=3; o.modifiers.new("Weighted normals","WEIGHTED_NORMAL")
  return o
+def rod(n,a,b,r,m):
+ a,b=Vector(a),Vector(b); d=b-a; bpy.ops.mesh.primitive_cylinder_add(vertices=16,radius=r,depth=d.length,location=(a+b)/2); o=bpy.context.object; o.name=n; o.rotation_euler=d.to_track_quat("Z","Y").to_euler(); o.data.materials.append(m); return o
 def build(kind):
  bpy.ops.wm.read_factory_settings(use_empty=True)
  snow=mat("Snow",(.9,.95,1)); wood=mat("Timber",(.25,.09,.035)); red=mat("Crimson",(.65,.025,.04)); gold=mat("Gold",(.9,.55,.12)); green=mat("Pine",(.035,.22,.12)); brown=mat("Fur",(.45,.22,.09)); dark=mat("Dark",(.045,.025,.02))
@@ -21,7 +26,20 @@ def build(kind):
    z=1+i*.65;r=1.2-i*.22
    part("Pine tier",(0,0,z),(r,r,.65),green,"cone")
    part("Snow tier",(0,0,z+.12),(r*.78,r*.78,.54),snow,"cone")
-  part("Star",(0,0,3.6),(.18,.18,.24),gold,"sphere")
+  for j in range(9):
+   z=.75+j*.28; radius=1.15*(1-j/11)
+   for k in range(16):
+    a=k*math.tau/16+j*.35; x,y=math.cos(a),math.sin(a)
+    rod("Pine bough",(0,0,z+.35),(x*radius,y*radius,z),.055,green)
+    for q in range(1,5):
+     t=q/5; p=(x*radius*t,y*radius*t,z+.35*(1-t))
+     for side in [-1,1]:
+      rod("Needle spray",p,(p[0]+.22*math.cos(a+side*.65),p[1]+.22*math.sin(a+side*.65),p[2]-.08),.023,green)
+    if k%4==0: part("Glass bauble",(x*radius,y*radius,z-.07),(.075,.075,.075),red if j%2 else gold,"sphere")
+  for k in range(5):
+   a=math.pi/2+k*math.tau/5; b=a+math.tau/5*2
+   rod("Star ray",(.0,0,3.6),(.25*math.cos(a),0,3.6+.25*math.sin(a)),.045,gold)
+   rod("Star outline",(.25*math.cos(a),0,3.6+.25*math.sin(a)),(.25*math.cos(b),0,3.6+.25*math.sin(b)),.035,gold)
  elif kind=="reindeer":
   part("Body",(0,0,1.25),(.48,.85,.48),brown,"sphere")
   part("Neck",(0,-.65,1.65),(.26,.32,.58),brown,"sphere")
@@ -29,24 +47,38 @@ def build(kind):
   part("Nose",(0,-1.28,1.97),(.15,.16,.15),red,"sphere")
   for x in [-.32,.32]:
    for y in [-.5,.5]:
-    part("Leg",(x,y,.65),(.15,.18,1.1),brown)
+    rod("Upper leg",(x,y,1.2),(x,y+.09,.62),.105,brown)
+    rod("Lower leg",(x,y+.09,.62),(x,y,.2),.065,brown)
     part("Hoof",(x,y,.13),(.2,.25,.25),dark)
    part("Eye",(x*.85,-1.05,2.1),(.06,.07,.07),dark,"sphere")
    part("Ear",(x,-.75,2.25),(.18,.12,.24),brown,"sphere")
-   o=part("Antler",(x,-.75,2.55),(.09,.09,.65),wood);o.rotation_euler.y=x
-   for z in [2.45,2.65]:
-    o=part("Tine",(x*1.3,-.75,z),(.35,.08,.08),wood);o.rotation_euler.y=-x
+   sign=1 if x>0 else -1
+   pts=[(x,-.75,2.2),(x*1.5,-.65,2.5),(x*2,-.55,2.8),(x*2.2,-.45,3.05)]
+   for i in range(3): rod("Antler beam",pts[i],pts[i+1],.055-i*.01,wood)
+   for i in [1,2]: rod("Antler tine",pts[i],(pts[i][0]+sign*.12,pts[i][1]-.25,pts[i][2]+.28),.028,wood)
+  part("Chest ruff",(0,-.58,1.48),(.3,.28,.43),snow,"sphere")
+  part("Tail",(0,.78,1.45),(.18,.28,.18),brown,"sphere")
  elif kind=="sleigh":
   part("Chassis",(0,0,.65),(1.5,2.5,.25),red)
   part("Seat",(0,.45,1),(1.25,.65,.35),red)
   part("Back",(0,.85,1.35),(1.4,.2,.9),red)
   for x in [-.7,.7]:
    part("Side",(x,0,1),(.15,2.5,.65),red)
-   part("Runner",(x,0,.15),(.12,3,.15),gold)
+   pts=[(x,-1.65,.65),(x,-1.45,.32),(x,-1.15,.15),(x,.9,.15),(x,1.35,.25)]
+   for a,b in zip(pts,pts[1:]): rod("Curved runner",a,b,.065,gold)
+   for y in [-1,-.5,0,.5,1]: part("Gilt ornament",(x*1.06,y,1.15),(.045,.095,.095),gold,"sphere")
    for y in [-.8,.8]:part("Support",(x,y,.4),(.12,.12,.5),gold)
  elif kind=="observatory":
   part("Tower",(0,0,1.3),(1.6,1.6,2.6),wood)
   part("Dome",(0,0,2.6),(.95,.95,.65),snow,"sphere")
+  for j in range(12):
+   z=.12+j*.2
+   for k in range(8):
+    x=-.7+k*.2
+    part("Masonry joint",(x,-.805,z),(.18,.025,.015),dark)
+  for k in range(12):
+   a=k*math.tau/12
+   rod("Dome rib",(.9*math.cos(a),.9*math.sin(a),2.6),(0,0,3.24),.025,gold)
   part("Door",(0,-.81,.55),(.55,.08,1.1),red)
   for x in [-.5,.5]:part("Window",(x,-.82,1.8),(.3,.08,.5),gold)
  else:
@@ -54,6 +86,17 @@ def build(kind):
   for x,a in [(-.55,-.65),(.55,.65)]:
    o=part("Roof",(x,0,2.35),(1.5,2.5,.18),red);o.rotation_euler.y=a
    o=part("Roof snow",(x,0,2.48),(1.5,2.5,.12),snow);o.rotation_euler.y=a
+  for j in range(12):
+   z=.08+j*.16
+   for sign in [-1,1]:
+    rod("Log course",(-1,sign*1.01,z),(1,sign*1.01,z),.075,wood)
+    rod("Log course",(sign*1.01,-1,z),(sign*1.01,1,z),.075,wood)
+  for x in [-.65,.65]:
+   for dx in [-.23,.23]: part("Window jamb",(x+dx,-1.09,1.3),(.065,.09,.55),snow)
+   for dz in [-.25,.25]: part("Window lintel",(x,-1.09,1.3+dz),(.52,.09,.065),snow)
+   part("Mullion",(x,-1.1,1.3),(.035,.09,.48),wood)
+  part("Chimney",(.65,.55,2.65),(.35,.38,1.1),wood)
+  part("Chimney cap",(.65,.55,3.22),(.48,.48,.12),snow)
   part("Door",(0,-1.02,.55),(.55,.08,1.1),red)
   for x in [-.65,.65]:part("Window",(x,-1.03,1.3),(.4,.08,.45),gold)
 def qualify(kind):
@@ -66,9 +109,10 @@ build(kind)
 report=qualify(kind)
 bpy.ops.wm.save_as_mainfile(filepath=str(out/(kind+".blend")))
 bpy.ops.export_scene.gltf(filepath=str(out/(kind+".glb")),export_format="GLB")
-s=bpy.context.scene;s.render.engine="CYCLES";s.cycles.samples=8;s.cycles.device="CPU"; s.cycles.use_denoising=False;s.render.resolution_x=480;s.render.resolution_y=360;s.render.resolution_percentage=100
+s=bpy.context.scene;s.render.engine="CYCLES";s.cycles.samples=24;s.cycles.device="CPU"; s.cycles.use_denoising=False;s.render.resolution_x=800;s.render.resolution_y=600;s.render.resolution_percentage=100
 s.world=bpy.data.worlds.new("Sky");s.world.color=(.3,.3,.3)
 bpy.ops.object.light_add(type="AREA",location=(2,-4,6));bpy.context.object.data.energy=900;bpy.context.object.data.size=5
+bpy.ops.object.light_add(type="AREA",location=(-4,2,5));bpy.context.object.data.energy=650;bpy.context.object.data.size=4
 bpy.ops.object.camera_add(location=(5,-8,5));cam=bpy.context.object;s.camera=cam
 for label,pos in [("front",(5,-8,5)),("back",(-5,8,5))]:
  cam.location=pos;cam.rotation_euler=(Vector((0,0,1.5))-cam.location).to_track_quat("-Z","Y").to_euler()
