@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+title: Synthicsoft World Engine Studio
+message: Cite immutable source revision and preserve creator credit.
+version: 1.0.0
+authors:
+  - family-names: Rivers
+    given-names: Adam Joseph
+    affiliation: Synthicsoft Labs LLC
+repository-code: https://github.com/mitty93-lang/suar-l-blender-render
+license: LicenseRef-NULLIFY-Attribution-1.0

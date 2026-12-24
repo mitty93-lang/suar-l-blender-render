@@ -1,0 +1,29 @@
+{
+  "attribution": "Adam Joseph Rivers, CEO & Founder, Synthicsoft Labs LLC",
+  "bootstrap": "PASS; 11 actual embedded modules syntax and rewrite, export round-trip, license and script escaping; simulated mount callback only",
+  "browser_acceptance": "not executed: local Chromium executable missing, cloud file protocol blocked and loopback connection refused; replay script supplied",
+  "climate_extract_sha256": "49f5cb91214c7ea91998914affbaabc93896246660588dd574fd015e0e5d2756",
+  "compiled_studio_sha256": "b5aff582bb3d5816707e07df50a186a86fd49b59a6a19357edfa93e896d6430f",
+  "exact_upstream_sha256": {
+    "LICENSE-SYNTHICSOFT-ATTRIBUTION": "fb6091f117c5125fa93ed3e0587e6004db5436f581e15bcb5dfa4f28b4f0aa43",
+    "assets/THREE-LICENSE.txt": "4c40a1ef62450b857c3b2aaf294936304cd552d965fbcd9d32d4c5bcf4ba4454",
+    "assets/loaders/GLTFLoader.js": "88934e9d3664349c0adff797b848d7878d6626c43273d2b5eabdbe329885b18c",
+    "assets/three.module.js": "ce1fa418de16a19495a9f72495580e3015d7745c296d3ce0485897f902ddedfb",
+    "assets/utils/BufferGeometryUtils.js": "51db05616ad0ddf7722e4ae8ad06bacc464985f510db3e65501498c4a816b10c",
+    "assets/utils/SkeletonUtils.js": "2ddb9e16eec56fa3f90cf2b107d16defbd7ae276d2f9ff2b4e281a6a318ee46a",
+    "runtime.js": "95de67195ac2dd8e39924827db3ac5f0b9bfcdd82bff85e0120f67e77bf8973f",
+    "weather-world.js": "97f586ee4fd16fcd7d0beee01639553799586f015fc05d6da06e0ad5fc055229"
+  },
+  "native_tests_passed": 25,
+  "native_tests_total": 25,
+  "original_worlds": [
+    "Botanical field lab",
+    "Orbital depot"
+  ],
+  "pipeline_git_blob": "d42c09e1f74f8d2e608effe3f68608a2ae2a9b15",
+  "prior_expo_sha256": "68dbb59a5ce23c478b36fc463915ff7cf4ec9d38196ad0da6ce0609f21d05791",
+  "project": "Synthicsoft World Engine Studio",
+  "repo_base": "f29e502b220c4fb678ed8b80fd6ed6a2c146a42d",
+  "scope": "Reusable original source-complete local application candidate; visual WebGL acceptance remains open. No personal game asset, protected music, external deployment or repo modification.",
+  "version": "1.0.0"
+}

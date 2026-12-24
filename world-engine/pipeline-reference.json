@@ -1,0 +1,20 @@
+{
+  "version": "0.3.0",
+  "assets": [
+    "player",
+    "cottage",
+    "tree",
+    "reindeer",
+    "sleigh",
+    "observatory"
+  ],
+  "stages": [
+    "generate",
+    "geometry_validate",
+    "export",
+    "render_two_views",
+    "file_validate",
+    "visual_review"
+  ],
+  "maxAttempts": 2
+}
